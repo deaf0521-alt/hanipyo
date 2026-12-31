@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="한입요(HANIPYO) — 점주 확인일과 공공자료 기준일을 나눠 보여 주는 골목 음식점 플랫폼 파일럿 데모">
+  <meta name="theme-color" content="#0F4C5C">
+  <title>한입요 HANIPYO — 확인한 날짜를 보여 주는 골목 음식점 플랫폼</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230F4C5C'/%3E%3Cpath d='M12 46 25 16h6l13 30h-8l-2-6H22l-2 6h-8Zm12-12h8l-4-11-4 11Z' fill='%23FFFDF8'/%3E%3Cpath d='M43 16h6v11h3V16h6v17c0 5-3 8-6 9v4h-6v-4c-3-1-6-4-6-9V16h3v11Z' fill='%23E07A2B' transform='translate(2 0) scale(.82)'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <style>
+    :root {
+      --ivory: #F7F2E8;
+      --ivory-deep: #EFE8DB;
+      --paper: #FFFDF8;
+      --white: #FFFFFF;
+      --teal: #0F4C5C;
+      --teal-deep: #0A3541;
+      --teal-soft: #E5F0F1;
+      --teal-line: #BCD5D9;
+      --amber: #E07A2B;
+      --amber-deep: #B75B16;
+      --amber-soft: #FCEBDD;
+      --ink: #16313A;
+      --muted: #556A72;
+      --muted-light: #7B8C92;
+      --line: #DFD8CA;
+      --line-strong: #CEC4B3;
+      --green: #2B7A62;
+      --green-soft: #E4F2EC;
+      --shadow-sm: 0 2px 10px rgba(16, 49, 58, 0.06);
+      --shadow-md: 0 18px 50px rgba(16, 49, 58, 0.10);
+      --shadow-lg: 0 28px 80px rgba(10, 40, 49, 0.18);
+      --radius-xl: 32px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --container: 1160px;
+      --header-h: 76px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 6% -4%, rgba(224, 122, 43, 0.10), transparent 32%),
+        radial-gradient(circle at 96% 4%, rgba(15, 76, 92, 0.11), transparent 30%),
+        var(--ivory);
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      letter-spacing: -0.012em;
+      word-break: keep-all;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    body.modal-open { overflow: hidden; }
+    img, svg { display: block; max-width: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { line-height: 1.22; letter-spacing: -0.04em; }
+    .container { width: min(100% - 40px, var(--container)); margin-inline: auto; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .skip-link {
+      position: fixed; top: -60px; left: 16px; z-index: 3000;
+      background: var(--teal); color: #fff; padding: 10px 16px; border-radius: 10px;
+      transition: top 0.2s ease;
+    }
+    .skip-link:focus { top: 12px; }
+    :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+
+    /* Header */
+    .site-header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(247, 242, 232, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(22, 49, 58, 0.08);
+    }
+    .header-inner {
+      min-height: var(--header-h);
+      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      flex-wrap: wrap;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
+    .brand-mark {
+      width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
+      box-shadow: 0 8px 18px rgba(15, 76, 92, 0.22);
+    }
+    .brand-text { display: flex; flex-direction: column; line-height: 1; }
+    .brand-text strong { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.05em; color: var(--teal-deep); }
+    .brand-text span { margin-top: 5px; font-size: 0.65rem; font-weight: 700; letter-spacing: 0.19em; color: var(--amber-deep); }
+    .site-nav { display: flex; align-items: center; gap: 8px; }
+    .site-nav a {
+      display: inline-flex; align-items: center; padding: 9px 13px; border-radius: 999px;
+      font-size: 0.92rem; font-weight: 650; color: var(--muted); white-space: nowrap;
+      transition: color 0.18s ease, background 0.18s ease;
+    }
+    .site-nav a:hover { color: var(--teal); background: rgba(255, 255, 255, 0.72); }
+    .site-nav a.nav-highlight {
+      background: var(--teal); color: #fff; padding-inline: 16px;
+      box-shadow: 0 6px 16px rgba(15, 76, 92, 0.18);
+    }
+    .site-nav a.nav-highlight:hover { background: var(--teal-deep); color: #fff; }
+
+    /* Shared */
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin-bottom: 14px;
+      font-size: 0.83rem; font-weight: 750; letter-spacing: 0.06em; color: var(--amber-deep);
+    }
+    .eyebrow::before { content: ""; width: 24px; height: 2px; border-radius: 2px; background: var(--amber); }
+    .section { padding: 108px 0; position: relative; }
+    .section-head { max-width: 760px; margin-bottom: 42px; }
+    .section-head.center { margin-inline: auto; text-align: center; }
+    .section-head.center .eyebrow { justify-content: center; }
+    .section-head h2 { margin-bottom: 16px; font-size: clamp(2rem, 3.6vw, 3.1rem); font-weight: 800; color: var(--teal-deep); }
+    .section-head p { margin-bottom: 0; color: var(--muted); font-size: 1.06rem; line-height: 1.75; }
+    .keep { word-break: keep-all; }
+    .nowrap { white-space: nowrap; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-height: 50px; padding: 12px 22px; border-radius: 14px; border: 1px solid transparent;
+      font-weight: 720; font-size: 0.98rem; line-height: 1.2; text-align: center;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: var(--amber); color: #fff;
+      box-shadow: 0 10px 24px rgba(224, 122, 43, 0.25);
+    }
+    .btn-primary:hover { background: var(--amber-deep); box-shadow: 0 13px 28px rgba(183, 91, 22, 0.28); }
+    .btn-secondary {
+      background: rgba(255, 253, 248, 0.72); color: var(--teal);
+      border-color: var(--teal-line);
+    }
+    .btn-secondary:hover { background: #fff; border-color: var(--teal); }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+
+    /* Hero */
+    .hero { padding: 68px 0 64px; overflow: hidden; }
+    .hero-grid {
+      display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 0.87fr);
+      align-items: center; gap: 56px;
+    }
+    .pilot-badge {
+      display: inline-flex; align-items: flex-start; gap: 9px;
+      margin-bottom: 24px; padding: 9px 14px 9px 12px;
+      background: rgba(255, 253, 248, 0.86); border: 1px solid var(--line);
+      border-radius: 999px; color: var(--muted); font-size: 0.85rem; font-weight: 620;
+      line-height: 1.45; box-shadow: var(--shadow-sm);
+    }
+    .pilot-badge .badge-dot {
+      width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; flex-shrink: 0;
+      background: var(--amber); box-shadow: 0 0 0 4px rgba(224, 122, 43, 0.15);
+    }
+    .hero h1 {
+      margin-bottom: 24px;
+      font-size: clamp(2.5rem, 4.5vw, 4rem);
+      font-weight: 850; line-height: 1.16; letter-spacing: -0.055em;
+      color: var(--teal-deep);
+    }
+    .hero h1 span.line { display: block; }
+    .hero h1 .hl {
+      display: inline; padding: 0 2px;
+      background: linear-gradient(transparent 63%, rgba(224, 122, 43, 0.29) 63%, rgba(224, 122, 43, 0.29) 92%, transparent 92%);
+    }
+    .hero h1 .soft { color: var(--teal); }
+    .hero-sub {
+      max-width: 600px; margin-bottom: 28px;
+      color: var(--muted); font-size: 1.08rem; line-height: 1.78;
+    }
+    .hero-sub strong { color: var(--ink); font-weight: 720; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+    .hero-actions .btn { min-height: 52px; padding-inline: 24px; }
+    .fact-chips {
+      display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px;
+      margin: 0; padding: 0; list-style: none;
+    }
+    .fact-chips li {
+      display: flex; align-items: center; gap: 10px; min-width: 0;
+      padding: 11px 14px; border-radius: 14px;
+      background: rgba(255, 253, 248, 0.72); border: 1px solid var(--line);
+    }
+    .fact-icon {
+      width: 32px; height: 32px; display: grid; place-items: center; flex-shrink: 0;
+      border-radius: 10px; background: var(--teal-soft); color: var(--teal);
+    }
+    .fact-icon.amber { background: var(--amber-soft); color: var(--amber-deep); }
+    .fact-icon svg { width: 17px; height: 17px; }
+    .fact-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+    .fact-text small { color: var(--muted-light); font-size: 0.68rem; font-weight: 650; letter-spacing: 0.02em; }
+    .fact-text strong { margin-top: 3px; color: var(--ink); font-size: 0.82rem; font-weight: 720; }
+
+    .hero-visual { position: relative; min-height: 540px; display: grid; place-items: center; isolation: isolate; }
+    .hero-visual::before {
+      content: ""; position: absolute; z-index: -2; width: 390px; height: 390px; right: 2%; top: 5%;
+      border-radius: 50%; background: linear-gradient(145deg, rgba(224, 122, 43, 0.22), rgba(224, 122, 43, 0.04));
+    }
+    .hero-visual::after {
+      content: ""; position: absolute; z-index: -3; width: 420px; height: 420px; left: 0; bottom: 2%;
+      border-radius: 42px; transform: rotate(8deg);
+      background: linear-gradient(135deg, rgba(15, 76, 92, 0.12), rgba(15, 76, 92, 0.02));
+      border: 1px solid rgba(15, 76, 92, 0.10);
+    }
+    .date-board {
+      position: relative; width: min(100%, 440px); padding: 26px;
+      background: var(--paper); border: 1px solid rgba(22, 49, 58, 0.10);
+      border-radius: 28px; box-shadow: var(--shadow-lg);
+    }
+    .date-board::after {
+      content: ""; position: absolute; inset: 10px -10px -10px 10px; z-index: -1;
+      border-radius: 28px; background: rgba(255, 253, 248, 0.6);
+      border: 1px solid rgba(22, 49, 58, 0.08); transform: rotate(2.1deg);
+    }
+    .board-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
+    .mini-example {
+      display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 8px;
+      background: var(--amber-soft); color: var(--amber-deep); font-size: 0.72rem; font-weight: 780;
+    }
+    .board-region { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.78rem; font-weight: 650; }
+    .board-region svg { width: 14px; height: 14px; color: var(--teal); }
+    .board-title { margin-bottom: 20px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .board-title strong { font-size: 1.42rem; font-weight: 800; color: var(--teal-deep); letter-spacing: -0.045em; }
+    .board-title span { color: var(--muted-light); font-size: 0.75rem; font-weight: 650; white-space: nowrap; }
+    .date-pair-grid { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: stretch; margin-bottom: 18px; }
+    .date-tile { padding: 15px 13px; border-radius: 17px; border: 1px solid transparent; min-width: 0; }
+    .date-tile.owner { background: var(--teal-soft); border-color: var(--teal-line); }
+    .date-tile.public { background: var(--amber-soft); border-color: rgba(224, 122, 43, 0.24); }
+    .date-tile-label { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; font-size: 0.72rem; font-weight: 720; color: var(--muted); }
+    .date-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .owner .date-dot { background: var(--teal); }
+    .public .date-dot { background: var(--amber); }
+    .date-tile strong { display: block; margin-bottom: 4px; font-size: clamp(1.08rem, 2vw, 1.32rem); line-height: 1.2; letter-spacing: -0.045em; font-weight: 800; color: var(--teal-deep); white-space: nowrap; }
+    .date-tile.public strong { color: #8F4310; }
+    .date-tile small { display: block; color: var(--muted); font-size: 0.69rem; line-height: 1.45; }
+    .date-connector { display: grid; place-items: center; }
+    .date-connector span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid var(--line); color: var(--amber-deep); box-shadow: 0 3px 8px rgba(16, 49, 58, 0.08); }
+    .date-connector svg { width: 13px; height: 13px; }
+    .board-menu {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 16px; margin-bottom: 13px; border-radius: 15px; background: #fff; border: 1px solid var(--line);
+    }
+    .board-menu div { min-width: 0; }
+    .board-menu small { display: block; margin-bottom: 2px; font-size: 0.68rem; font-weight: 650; color: var(--muted-light); }
+    .board-menu strong { font-size: 0.95rem; font-weight: 750; color: var(--ink); }
+    .board-menu em { font-style: normal; font-size: 1rem; font-weight: 800; color: var(--amber-deep); white-space: nowrap; }
+    .board-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .board-tags span { padding: 5px 9px; border-radius: 8px; background: #F4F0E7; color: var(--muted); font-size: 0.72rem; font-weight: 650; }
+    .float-chip {
+      position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 13px; border-radius: 999px; background: #fff; border: 1px solid rgba(22, 49, 58, 0.10);
+      color: var(--teal-deep); font-size: 0.8rem; font-weight: 750; box-shadow: 0 12px 30px rgba(16, 49, 58, 0.14);
+      white-space: nowrap;
+    }
+    .float-chip svg { width: 16px; height: 16px; color: var(--amber); }
+    .chip-one { top: 14px; left: -20px; transform: rotate(-3deg); }
+    .chip-two { bottom: 22px; right: -24px; transform: rotate(2deg); }
+
+    /* Why compare */
+    .why { background: rgba(255, 253, 248, 0.48); border-top: 1px solid rgba(22, 49, 58, 0.07); border-bottom: 1px solid rgba(22, 49, 58, 0.07); }
+    .compare-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .compare-card {
+      display: flex; flex-direction: column; overflow: hidden;
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+    .compare-part { padding: 24px; }
+    .compare-part.problem { background: #F4F0E8; flex: 1; }
+    .compare-part.solution { background: #fff; border-top: 1px solid var(--line); }
+    .part-label { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 0.74rem; font-weight: 760; letter-spacing: 0.01em; }
+    .problem .part-label { color: var(--muted-light); }
+    .solution .part-label { color: var(--teal); }
+    .part-label svg { width: 15px; height: 15px; }
+    .compare-part h3 { margin-bottom: 8px; font-size: 1.12rem; font-weight: 760; letter-spacing: -0.035em; }
+    .problem h3 { color: #637278; }
+    .solution h3 { color: var(--teal-deep); }
+    .compare-part p { margin-bottom: 0; font-size: 0.9rem; line-height: 1.68; }
+    .problem p { color: var(--muted-light); }
+    .solution p { color: var(--muted); }
+    .compare-arrow {
+      align-self: flex-start; position: relative; z-index: 2; width: 36px; height: 36px;
+      display: grid; place-items: center; margin: -18px 0 -18px 24px;
+      border-radius: 50%; background: var(--amber); color: #fff; border: 3px solid var(--paper);
+      box-shadow: 0 5px 14px rgba(224, 122, 43, 0.22);
+    }
+    .compare-arrow svg { width: 15px; height: 15px; }
+
+    /* Why dates */
+    .why-dates { padding-top: 88px; }
+    .dates-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 54px; align-items: center; }
+    .dates-copy h2 { margin-bottom: 18px; font-size: clamp(2rem, 3.3vw, 2.8rem); font-weight: 800; color: var(--teal-deep); }
+    .dates-copy > p { margin-bottom: 24px; color: var(--muted); font-size: 1.02rem; }
+    .date-defs { display: grid; gap: 12px; margin-bottom: 24px; }
+    .date-def { display: flex; gap: 13px; padding: 15px 16px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
+    .date-def .def-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; flex-shrink: 0; }
+    .date-def.owner .def-mark { background: var(--teal-soft); color: var(--teal); }
+    .date-def.public .def-mark { background: var(--amber-soft); color: var(--amber-deep); }
+    .date-def .def-mark svg { width: 18px; height: 18px; }
+    .date-def strong { display: block; margin-bottom: 2px; font-size: 0.96rem; font-weight: 760; color: var(--ink); }
+    .date-def p { margin: 0; color: var(--muted); font-size: 0.87rem; line-height: 1.58; }
+    .honest-note {
+      padding: 15px 17px; border-left: 3px solid var(--amber); border-radius: 0 12px 12px 0;
+      background: rgba(252, 235, 221, 0.56); color: #74431F; font-size: 0.9rem; font-weight: 560;
+    }
+    .verify-panel {
+      padding: 30px; background: var(--teal-deep); color: #fff; border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-md); position: relative; overflow: hidden;
+    }
+    .verify-panel::before { content: ""; position: absolute; width: 240px; height: 240px; right: -90px; top: -100px; border-radius: 50%; background: rgba(224, 122, 43, 0.18); }
+    .verify-panel::after { content: ""; position: absolute; width: 190px; height: 190px; left: -90px; bottom: -90px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.12); }
+    .verify-head { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 24px; }
+    .verify-head span { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; color: #BFD8DC; }
+    .verify-head strong { padding: 5px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.11); color: #fff; font-size: 0.72rem; }
+    .verify-list { position: relative; z-index: 1; display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+    .verify-item { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 15px; padding-bottom: 24px; }
+    .verify-item:last-child { padding-bottom: 0; }
+    .verify-item:not(:last-child)::before { content: ""; position: absolute; left: 20px; top: 40px; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.19); }
+    .verify-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: rgba(255, 255, 255, 0.10); color: #F1B27E; border: 1px solid rgba(255, 255, 255, 0.12); }
+    .verify-icon svg { width: 19px; height: 19px; }
+    .verify-body { padding-top: 1px; }
+    .verify-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .verify-meta span { font-size: 0.78rem; font-weight: 700; color: #BFD8DC; }
+    .verify-meta strong { padding: 2px 7px; border-radius: 6px; background: var(--amber); color: #fff; font-size: 0.68rem; }
+    .verify-item h3 { margin-bottom: 5px; font-size: 1.14rem; color: #fff; letter-spacing: -0.03em; }
+    .verify-item p { margin: 0; color: #C7DCE0; font-size: 0.86rem; line-height: 1.6; }
+    .verify-foot { position: relative; z-index: 1; margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255, 255, 255, 0.14); color: #E7C4A6; font-size: 0.82rem; }
+
+    /* Demo */
+    .demo-section { background: linear-gradient(180deg, rgba(239, 232, 219, 0.54), rgba(247, 242, 232, 0.2)); }
+    .demo-toolbar {
+      padding: 22px; margin-bottom: 24px; background: var(--paper); border: 1px solid var(--line);
+      border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+    }
+    .search-row { display: flex; gap: 12px; margin-bottom: 18px; }
+    .search-box { position: relative; flex: 1; min-width: 0; }
+    .search-box svg { position: absolute; left: 16px; top: 50%; width: 19px; height: 19px; transform: translateY(-50%); color: var(--muted-light); pointer-events: none; }
+    .search-box input {
+      width: 100%; height: 52px; padding: 0 16px 0 46px; border-radius: 14px;
+      border: 1px solid var(--line-strong); background: #fff; outline: none;
+      font-size: 0.98rem; transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .search-box input::placeholder { color: #97A4A8; }
+    .search-box input:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(15, 76, 92, 0.10); }
+    .search-reset {
+      min-width: 90px; padding: 0 15px; border-radius: 14px; border: 1px solid var(--line);
+      background: #fff; color: var(--muted); font-size: 0.88rem; font-weight: 650;
+      transition: border-color 0.18s ease, color 0.18s ease;
+    }
+    .search-reset:hover { border-color: var(--teal); color: var(--teal); }
+    .filter-row { display: flex; align-items: flex-start; gap: 12px; }
+    .filter-row + .filter-row { margin-top: 12px; }
+    .filter-label { flex: 0 0 60px; padding-top: 8px; color: var(--muted); font-size: 0.78rem; font-weight: 720; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .filter-chip {
+      border: 1px solid var(--line); background: #fff; color: var(--muted);
+      padding: 7px 13px; border-radius: 999px; font-size: 0.82rem; font-weight: 650; line-height: 1.25;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .filter-chip:hover { border-color: var(--teal-line); color: var(--teal); }
+    .filter-chip[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: #fff; box-shadow: 0 5px 12px rgba(15, 76, 92, 0.16); }
+    .filter-chip.status-chip[aria-pressed="true"] { background: var(--amber); border-color: var(--amber); box-shadow: 0 5px 12px rgba(224, 122, 43, 0.18); }
+    .results-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 18px; padding: 0 4px; color: var(--muted); font-size: 0.88rem; }
+    .results-line strong { color: var(--teal-deep); font-weight: 760; }
+    .results-hint { color: var(--muted-light); font-size: 0.8rem; }
+    .shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .shop-card {
+      display: flex; flex-direction: column; width: 100%; padding: 21px; text-align: left;
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .shop-card:hover { transform: translateY(-4px); border-color: var(--teal-line); box-shadow: 0 16px 36px rgba(16, 49, 58, 0.11); }
+    .shop-card:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 15px; }
+    .example-badge { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 7px; background: var(--amber-soft); color: var(--amber-deep); font-size: 0.69rem; font-weight: 780; white-space: nowrap; }
+    .latest-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 7px; font-size: 0.66rem; font-weight: 760; white-space: nowrap; }
+    .latest-tag.owner { background: var(--teal-soft); color: var(--teal); }
+    .latest-tag.public { background: #FFF3E5; color: var(--amber-deep); }
+    .latest-tag i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .card-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .food-icon { width: 48px; height: 48px; display: grid; place-items: center; flex-shrink: 0; border-radius: 15px; }
+    .food-icon svg { width: 25px; height: 25px; }
+    .tone-teal { background: var(--teal-soft); color: var(--teal); }
+    .tone-amber { background: var(--amber-soft); color: var(--amber-deep); }
+    .tone-sage { background: var(--green-soft); color: var(--green); }
+    .tone-clay { background: #F4E5DF; color: #A25238; }
+    .card-title-wrap { min-width: 0; }
+    .card-title-wrap h3 { margin-bottom: 4px; font-size: 1.08rem; font-weight: 790; color: var(--teal-deep); letter-spacing: -0.04em; }
+    .example-prefix { color: var(--muted-light); font-weight: 600; }
+    .region-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin: 0; color: var(--muted); font-size: 0.79rem; font-weight: 600; }
+    .region-line svg { width: 13px; height: 13px; color: var(--amber); flex-shrink: 0; }
+    .region-line .dot-sep { width: 3px; height: 3px; border-radius: 50%; background: #A8B3B6; }
+    .date-badges { display: grid; gap: 7px; margin-bottom: 15px; }
+    .date-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 11px; border-radius: 11px; border: 1px solid transparent;
+    }
+    .date-row.owner { background: var(--teal-soft); border-color: rgba(15, 76, 92, 0.08); }
+    .date-row.public { background: var(--amber-soft); border-color: rgba(224, 122, 43, 0.09); }
+    .date-row .row-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.75rem; font-weight: 650; }
+    .date-row .row-label i { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .date-row.owner .row-label i { background: var(--teal); }
+    .date-row.public .row-label i { background: var(--amber); }
+    .date-row .row-date { display: inline-flex; align-items: center; gap: 5px; color: var(--teal-deep); font-size: 0.85rem; font-weight: 790; letter-spacing: -0.02em; white-space: nowrap; }
+    .date-row.public .row-date { color: #8F4310; }
+    .row-date em { font-style: normal; padding: 1px 5px; border-radius: 5px; background: var(--teal); color: #fff; font-size: 0.6rem; font-weight: 750; }
+    .date-row.public .row-date em { background: var(--amber-deep); }
+    .card-menu { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .card-menu small { display: block; margin-bottom: 2px; color: var(--muted-light); font-size: 0.69rem; font-weight: 650; }
+    .card-menu strong { color: var(--ink); font-size: 0.92rem; font-weight: 730; }
+    .card-menu .price { color: var(--amber-deep); font-size: 0.96rem; font-weight: 810; white-space: nowrap; }
+    .card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 17px; padding: 0; list-style: none; }
+    .card-tags li { padding: 4px 8px; border-radius: 7px; background: #F4F0E7; color: var(--muted); font-size: 0.71rem; font-weight: 620; }
+    .card-foot { margin-top: auto; padding-top: 13px; border-top: 1px solid rgba(22, 49, 58, 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--teal); font-size: 0.82rem; font-weight: 720; }
+    .card-foot span { display: inline-flex; align-items: center; gap: 6px; }
+    .card-foot .arrow-circle { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: var(--teal-soft); transition: transform 0.2s ease, background 0.2s ease; }
+    .shop-card:hover .arrow-circle { background: var(--teal); color: #fff; transform: translateX(2px); }
+    .arrow-circle svg { width: 13px; height: 13px; }
+    .empty-state {
+      display: none; padding: 50px 24px; text-align: center;
+      background: var(--paper); border: 1px dashed var(--line-strong); border-radius: var(--radius-lg);
+    }
+    .empty-state.show { display: block; }
+    .empty-state .empty-icon { width: 54px; height: 54px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 17px; background: var(--teal-soft); color: var(--teal); }
+    .empty-state .empty-icon svg { width: 26px; height: 26px; }
+    .empty-state h3 { margin-bottom: 6px; font-size: 1.1rem; color: var(--teal-deep); }
+    .empty-state p { margin-bottom: 18px; color: var(--muted); font-size: 0.9rem; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(7, 26, 31, 0.64);
+      backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+      opacity: 0; transition: opacity 0.2s ease;
+    }
+    .modal-overlay[hidden] { display: none; }
+    .modal-overlay.open { opacity: 1; }
+    .modal {
+      position: relative; width: min(960px, 100%); max-height: calc(100vh - 40px);
+      overflow-y: auto; background: var(--paper); border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 28px; box-shadow: var(--shadow-lg); outline: none;
+      transform: translateY(12px) scale(0.985); transition: transform 0.22s ease;
+    }
+    .modal-overlay.open .modal { transform: translateY(0) scale(1); }
+    .modal-close {
+      position: absolute; top: 18px; right: 18px; z-index: 2;
+      width: 40px; height: 40px; display: grid; place-items: center;
+      border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--muted);
+      box-shadow: var(--shadow-sm); transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .modal-close:hover { background: var(--teal); color: #fff; transform: rotate(4deg); }
+    .modal-close svg { width: 18px; height: 18px; }
+    .modal-content { padding: 32px; }
+    .modal-header { padding-right: 46px; margin-bottom: 24px; }
+    .modal-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .modal-header h2 { margin-bottom: 8px; font-size: clamp(1.55rem, 3vw, 2rem); font-weight: 820; color: var(--teal-deep); }
+    .modal-header .modal-region { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .modal-body { display: grid; grid-template-columns: minmax(0, 1.14fr) minmax(0, 0.86fr); gap: 26px; align-items: start; }
+    .modal-section { margin-bottom: 26px; }
+    .modal-section:last-child { margin-bottom: 0; }
+    .modal-section-title { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; font-size: 0.86rem; font-weight: 760; color: var(--teal-deep); letter-spacing: -0.02em; }
+    .modal-section-title svg { width: 16px; height: 16px; color: var(--amber); }
+    .timeline { position: relative; margin: 0; padding: 0 0 0 4px; list-style: none; }
+    .timeline-item { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 11px; padding-bottom: 15px; }
+    .timeline-item:last-child { padding-bottom: 0; }
+    .timeline-item:not(:last-child)::before { content: ""; position: absolute; left: 10px; top: 22px; bottom: 0; width: 1px; background: var(--line-strong); }
+    .timeline-marker { width: 21px; height: 21px; margin-top: 2px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); position: relative; z-index: 1; }
+    .timeline-item.owner .timeline-marker { background: var(--teal); }
+    .timeline-item.public .timeline-marker { background: var(--amber); }
+    .timeline-marker svg { width: 11px; height: 11px; color: #fff; }
+    .timeline-card { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+    .timeline-item.is-latest .timeline-card { border-color: var(--teal-line); box-shadow: 0 5px 16px rgba(15, 76, 92, 0.06); }
+    .timeline-item.public.is-latest .timeline-card { border-color: rgba(224, 122, 43, 0.34); box-shadow: 0 5px 16px rgba(224, 122, 43, 0.07); }
+    .timeline-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .timeline-label { display: flex; align-items: center; gap: 6px; color: var(--ink); font-size: 0.84rem; font-weight: 760; }
+    .timeline-label i { width: 6px; height: 6px; border-radius: 50%; }
+    .timeline-item.owner .timeline-label i { background: var(--teal); }
+    .timeline-item.public .timeline-label i { background: var(--amber); }
+    .timeline-date { display: inline-flex; align-items: center; gap: 5px; color: var(--teal-deep); font-size: 0.86rem; font-weight: 790; }
+    .timeline-item.public .timeline-date { color: #8F4310; }
+    .timeline-date em { font-style: normal; padding: 1px 5px; border-radius: 5px; background: var(--teal); color: #fff; font-size: 0.6rem; font-weight: 750; }
+    .timeline-item.public .timeline-date em { background: var(--amber-deep); }
+    .timeline-card p { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.55; }
+    .example-disclaimer { margin: 10px 0 0; color: var(--muted-light); font-size: 0.76rem; }
+    .menu-table { width: 100%; border-collapse: collapse; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+    .menu-table th, .menu-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid rgba(22, 49, 58, 0.07); font-size: 0.86rem; }
+    .menu-table th { background: #F7F3EB; color: var(--muted); font-size: 0.72rem; font-weight: 700; }
+    .menu-table td:last-child, .menu-table th:last-child { text-align: right; }
+    .menu-table tr:last-child td { border-bottom: 0; }
+    .menu-table td:last-child { color: var(--amber-deep); font-weight: 770; white-space: nowrap; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .info-tile { padding: 11px 12px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+    .info-tile small { display: block; margin-bottom: 3px; color: var(--muted-light); font-size: 0.68rem; font-weight: 650; }
+    .info-tile strong { display: block; color: var(--ink); font-size: 0.82rem; font-weight: 680; line-height: 1.45; }
+    .correction-card {
+      padding: 21px; background: #fff; border: 1px solid var(--line); border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(16, 49, 58, 0.06);
+    }
+    .correction-card .eyebrow { margin-bottom: 8px; font-size: 0.72rem; }
+    .correction-card .eyebrow::before { width: 16px; }
+    .correction-card h3 { margin-bottom: 8px; font-size: 1.16rem; font-weight: 800; color: var(--teal-deep); }
+    .correction-card > p { margin-bottom: 16px; color: var(--muted); font-size: 0.83rem; line-height: 1.58; }
+    .form-field { display: block; margin-bottom: 13px; }
+    .form-field span { display: block; margin-bottom: 5px; color: var(--ink); font-size: 0.78rem; font-weight: 700; }
+    .form-field select, .form-field textarea {
+      width: 100%; border: 1px solid var(--line-strong); border-radius: 11px; background: #FFFEFB;
+      padding: 10px 12px; font-size: 0.86rem; outline: none; transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .form-field select { height: 43px; }
+    .form-field textarea { resize: vertical; min-height: 86px; line-height: 1.55; }
+    .form-field select:focus, .form-field textarea:focus { border-color: var(--teal); box-shadow: 0 0 0 4px rgba(15, 76, 92, 0.09); }
+    .form-field textarea::placeholder { color: #9BA7AB; }
+    .correction-card .btn { width: 100%; min-height: 44px; font-size: 0.9rem; }
+    .form-note { margin: 10px 0 0; color: var(--muted-light); font-size: 0.72rem; line-height: 1.5; text-align: center; }
+
+    /* Toast */
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; z-index: 2000;
+      display: flex; align-items: center; gap: 9px; max-width: calc(100% - 32px);
+      padding: 13px 18px; border-radius: 14px; background: var(--teal-deep); color: #fff;
+      box-shadow: 0 14px 36px rgba(7, 26, 31, 0.28); font-size: 0.88rem; font-weight: 620;
+      opacity: 0; pointer-events: none; transform: translate(-50%, 15px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast svg { width: 18px; height: 18px; flex-shrink: 0; color: #F3B47F; }
+
+    /* Onboarding */
+    .onboarding { background: rgba(255, 253, 248, 0.52); border-top: 1px solid rgba(22, 49, 58, 0.07); border-bottom: 1px solid rgba(22, 49, 58, 0.07); }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; position: relative; }
+    .step-card { position: relative; padding: 26px 24px 24px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+    .step-card:not(:last-child)::after {
+      content: ""; position: absolute; z-index: 2; top: 48px; right: -16px; width: 10px; height: 10px;
+      border-top: 2px solid var(--amber); border-right: 2px solid var(--amber); transform: rotate(45deg);
+    }
+    .step-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+    .step-num { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; background: var(--teal); color: #fff; font-size: 1rem; font-weight: 800; box-shadow: 0 8px 18px rgba(15, 76, 92, 0.18); }
+    .step-card:nth-child(2) .step-num { background: var(--amber); box-shadow: 0 8px 18px rgba(224, 122, 43, 0.2); }
+    .step-card:nth-child(3) .step-num { background: var(--teal-deep); }
+    .step-tag { padding: 5px 9px; border-radius: 8px; background: var(--teal-soft); color: var(--teal); font-size: 0.7rem; font-weight: 720; }
+    .step-card h3 { margin-bottom: 9px; font-size: 1.22rem; font-weight: 790; color: var(--teal-deep); }
+    .step-card p { margin-bottom: 15px; color: var(--muted); font-size: 0.9rem; line-height: 1.68; }
+    .step-detail { display: flex; align-items: flex-start; gap: 7px; margin: 0; padding-top: 13px; border-top: 1px solid rgba(22, 49, 58, 0.08); color: var(--teal); font-size: 0.78rem; font-weight: 650; line-height: 1.5; }
+    .step-detail svg { width: 15px; height: 15px; margin-top: 2px; flex-shrink: 0; color: var(--amber); }
+
+    /* Pilot */
+    .pilot { padding-bottom: 96px; }
+    .pilot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-bottom: 22px; }
+    .pilot-card { position: relative; overflow: hidden; border-radius: var(--radius-xl); padding: 30px; box-shadow: var(--shadow-sm); }
+    .pilot-card.current { background: var(--paper); border: 1px solid var(--line); }
+    .pilot-card.plan { background: var(--teal-deep); color: #fff; border: 1px solid var(--teal-deep); box-shadow: var(--shadow-md); }
+    .pilot-card.plan::before { content: ""; position: absolute; right: -80px; top: -90px; width: 260px; height: 260px; border-radius: 50%; background: rgba(224, 122, 43, 0.18); }
+    .pilot-card.plan::after { content: ""; position: absolute; left: 30px; bottom: -120px; width: 220px; height: 220px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.10); }
+    .pilot-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 22px; }
+    .pilot-label { display: inline-flex; align-items: center; gap: 7px; font-size: 0.82rem; font-weight: 760; letter-spacing: 0.03em; }
+    .pilot-card.current .pilot-label { color: var(--teal); }
+    .pilot-card.plan .pilot-label { color: #F1B27E; }
+    .pilot-label i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .pilot-status { padding: 5px 9px; border-radius: 8px; font-size: 0.7rem; font-weight: 720; }
+    .pilot-card.current .pilot-status { background: var(--teal-soft); color: var(--teal); }
+    .pilot-card.plan .pilot-status { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    .pilot-card h3 { position: relative; z-index: 1; margin-bottom: 18px; font-size: clamp(1.45rem, 2.5vw, 2rem); font-weight: 800; letter-spacing: -0.045em; }
+    .pilot-card.current h3 { color: var(--teal-deep); }
+    .pilot-stats { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .pilot-stat { padding: 14px 15px; border-radius: 15px; }
+    .pilot-card.current .pilot-stat { background: #F7F3EA; border: 1px solid rgba(22, 49, 58, 0.06); }
+    .pilot-card.plan .pilot-stat { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.09); }
+    .pilot-stat small { display: block; margin-bottom: 4px; font-size: 0.7rem; font-weight: 650; }
+    .pilot-card.current .pilot-stat small { color: var(--muted-light); }
+    .pilot-card.plan .pilot-stat small { color: #B5D1D6; }
+    .pilot-stat strong { display: block; font-size: 1.42rem; font-weight: 820; letter-spacing: -0.04em; line-height: 1.2; }
+    .pilot-card.current .pilot-stat strong { color: var(--teal-deep); }
+    .pilot-card.plan .pilot-stat strong { color: #fff; font-size: 1.2rem; }
+    .pilot-list { position: relative; z-index: 1; margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+    .pilot-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 0.9rem; line-height: 1.6; }
+    .pilot-card.current .pilot-list li { color: var(--muted); }
+    .pilot-card.plan .pilot-list li { color: #D6E5E7; }
+    .pilot-list svg { width: 17px; height: 17px; margin-top: 3px; flex-shrink: 0; }
+    .pilot-card.current .pilot-list svg { color: var(--amber); }
+    .pilot-card.plan .pilot-list svg { color: #F1B27E; }
+    .pilot-reminder {
+      display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px;
+      background: rgba(255, 253, 248, 0.74); border: 1px dashed var(--line-strong); border-radius: var(--radius-md);
+      color: var(--muted); font-size: 0.88rem; line-height: 1.65;
+    }
+    .pilot-reminder svg { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; color: var(--amber); }
+    .pilot-reminder strong { color: var(--ink); font-weight: 720; }
+
+    /* Footer */
+    .site-footer { padding: 34px 0 42px; border-top: 1px solid rgba(22, 49, 58, 0.08); background: rgba(239, 232, 219, 0.4); }
+    .footer-inner { display: flex; flex-direction: column; align-items: center; gap: 13px; text-align: center; }
+    .footer-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--teal); font-weight: 800; font-size: 0.92rem; }
+    .footer-brand svg { width: 28px; height: 28px; border-radius: 8px; }
+    .footer-copy { margin: 0; color: var(--muted); font-size: 0.8rem; line-height: 1.6; }
+
+    /* Responsive */
+    @media (max-width: 1020px) {
+      .hero-grid { gap: 34px; }
+      .fact-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fact-chips li:last-child { grid-column: 1 / -1; }
+      .chip-one { left: -4px; }
+      .chip-two { right: -4px; }
+      .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dates-grid { gap: 34px; }
+    }
+    @media (max-width: 880px) {
+      :root { --header-h: 68px; }
+      .header-inner { padding: 10px 0; row-gap: 4px; }
+      .site-nav { order: 3; flex-basis: 100%; overflow-x: auto; padding: 2px 0 5px; scrollbar-width: none; }
+      .site-nav::-webkit-scrollbar { display: none; }
+      .site-nav a { padding: 7px 11px; font-size: 0.86rem; }
+      .site-nav a.nav-highlight { padding-inline: 13px; }
+      .hero { padding: 48px 0 54px; }
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-copy { max-width: 700px; }
+      .hero-visual { min-height: 450px; margin-top: 12px; }
+      .date-board { width: min(100%, 460px); }
+      .compare-grid { grid-template-columns: 1fr; }
+      .compare-card { display: grid; grid-template-columns: 1fr 1fr; }
+      .compare-part.solution { border-top: 0; border-left: 1px solid var(--line); }
+      .compare-arrow { position: absolute; left: 50%; top: 50%; margin: 0; transform: translate(-50%, -50%); }
+      .compare-card { position: relative; }
+      .dates-grid { grid-template-columns: 1fr; }
+      .steps { grid-template-columns: 1fr; }
+      .step-card:not(:last-child)::after { display: none; }
+      .pilot-grid { grid-template-columns: 1fr; }
+      .modal-body { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .container { width: min(100% - 32px, var(--container)); }
+      .section { padding: 76px 0; }
+      .section-head { margin-bottom: 30px; }
+      .pilot-badge { border-radius: 16px; font-size: 0.8rem; }
+      .hero h1 { font-size: clamp(2.25rem, 10.5vw, 3.15rem); }
+      .hero-sub { font-size: 1rem; }
+      .hero-actions { flex-direction: column; align-items: stretch; }
+      .hero-actions .btn { width: 100%; }
+      .fact-chips { grid-template-columns: 1fr; }
+      .fact-chips li:last-child { grid-column: auto; }
+      .hero-visual { min-height: 0; padding: 18px 0 8px; }
+      .hero-visual::before { width: 260px; height: 260px; right: 0; top: 0; }
+      .hero-visual::after { width: 280px; height: 280px; }
+      .date-board { padding: 19px; border-radius: 23px; }
+      .float-chip { display: none; }
+      .board-title { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .date-pair-grid { grid-template-columns: 1fr; gap: 7px; }
+      .date-connector { display: none; }
+      .date-tile { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 13px; flex-wrap: wrap; }
+      .date-tile-label { margin-bottom: 0; }
+      .date-tile strong { margin-bottom: 0; font-size: 1.08rem; }
+      .date-tile small { flex-basis: 100%; padding-left: 13px; }
+      .board-menu { padding: 12px 13px; }
+      .compare-card { display: flex; }
+      .compare-part.solution { border-left: 0; border-top: 1px solid var(--line); }
+      .compare-arrow { position: relative; left: auto; top: auto; margin: -18px 0 -18px 24px; transform: none; }
+      .verify-panel { padding: 23px 20px; border-radius: 24px; }
+      .demo-toolbar { padding: 16px; }
+      .search-row { flex-direction: column; }
+      .search-reset { min-height: 42px; }
+      .filter-row { flex-direction: column; gap: 6px; }
+      .filter-label { flex-basis: auto; padding-top: 0; }
+      .shop-grid { grid-template-columns: 1fr; }
+      .modal-overlay { padding: 10px; align-items: flex-end; }
+      .modal { max-height: calc(100vh - 20px); border-radius: 24px 24px 18px 18px; }
+      .modal-content { padding: 23px 18px 22px; }
+      .modal-close { top: 12px; right: 12px; width: 37px; height: 37px; }
+      .modal-header { padding-right: 40px; margin-bottom: 19px; }
+      .info-grid { grid-template-columns: 1fr 1fr; }
+      .pilot-card { padding: 24px 20px; border-radius: 25px; }
+      .pilot-stats { grid-template-columns: 1fr 1fr; }
+      .pilot-reminder { padding: 16px; }
+      .toast { bottom: 16px; font-size: 0.82rem; padding: 12px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="한입요 처음으로">
+        <svg class="brand-mark" viewBox="0 0 64 64" role="img" aria-label="A 골목 H 로고">
+          <rect width="64" height="64" rx="17" fill="#0F4C5C"/>
+          <path d="M8.5 47 22 18h6.4l13.5 29h-8.2l-2.2-5.6H18.7L16.5 47H8.5Zm12.1-12.6h7.1l-3.5-9.9-3.6 9.9Z" fill="#FFFDF8"/>
+          <path d="M43 17h5.8v11.2h4.4V17H59v16.4c0 4.6-2.6 7.7-5.6 8.9V47h-5.8v-4.7c-3-1.2-5.6-4.3-5.6-8.9V17h1Z" fill="#E07A2B" transform="translate(-3.4 0) scale(.92)" transform-origin="50 32"/>
+          <path d="M39 32h17" stroke="#FFFDF8" stroke-width="2.2" stroke-linecap="round" opacity=".9"/>
+        </svg>
+        <span class="brand-text">
+          <strong>한입요</strong>
+          <span>HANIPYO</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="주요 메뉴">
+        <a href="#why">서비스 핵심</a>
+        <a href="#demo">기능 체험</a>
+        <a href="#onboarding">점주 온보딩</a>
+        <a href="#pilot">파일럿 계획</a>
+        <a href="#demo" class="nav-highlight">예시 화면 보기</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="pilot-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <span>부산 해운대구 30곳 파일럿 준비 중 · 아래 화면은 기능 예시입니다</span>
+          </p>
+          <h1 id="hero-title">
+            <span class="line">점주 확인일과</span>
+            <span class="line"><span class="hl">공공자료 기준일</span>을</span>
+            <span class="line soft">나눠 보여 주는</span>
+            <span class="line">골목 음식점 플랫폼</span>
+          </h1>
+          <p class="hero-sub">
+            영업시간·휴무·가격이 바뀔 때 <strong>‘언제 누가 확인했는지’</strong> 한눈에 보이게 정리합니다.
+            과장 없는 확인 기반 정보로 손님과 동네 사장님을 잇습니다.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#demo">
+              기능 예시 둘러보기
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-secondary" href="#why-dates">
+              왜 ‘두 개의 날짜’인가?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+            </a>
+          </div>
+          <ul class="fact-chips" aria-label="한입요 핵심 사실">
+            <li>
+              <span class="fact-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+              </span>
+              <span class="fact-text"><small>출발 지역</small><strong>부산 해운대구</strong></span>
+            </li>
+            <li>
+              <span class="fact-icon amber" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+              </span>
+              <span class="fact-text"><small>파일럿 목표</small><strong>30곳+ 검증</strong></span>
+            </li>
+            <li>
+              <span class="fact-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7v6c0 4.6 3.4 7.6 8 9 4.6-1.4 8-4.4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+              </span>
+              <span class="fact-text"><small>운영 성격</small><strong>비금융 순수 정보·연결 플랫폼</strong></span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-label="두 날짜 표시 기능 화면 예시">
+          <div class="float-chip chip-one" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+            1분 간편 갱신
+          </div>
+          <div class="date-board" role="group" aria-label="화면 예시 A 카드">
+            <div class="board-top">
+              <span class="mini-example">[화면 예시 A]</span>
+              <span class="board-region">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                우동·마린시티
+              </span>
+            </div>
+            <div class="board-title">
+              <strong>골목 국밥집 A</strong>
+              <span>기능 확인용 예시</span>
+            </div>
+            <div class="date-pair-grid">
+              <div class="date-tile owner">
+                <div class="date-tile-label"><span class="date-dot"></span>점주 확인일</div>
+                <strong>2026.12.28</strong>
+                <small>사장님 직접 확인</small>
+              </div>
+              <div class="date-connector" aria-hidden="true">
+                <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </div>
+              <div class="date-tile public">
+                <div class="date-tile-label"><span class="date-dot"></span>공공자료 기준일</div>
+                <strong>2026.12.20</strong>
+                <small>공개 자료 기본 등록</small>
+              </div>
+            </div>
+            <div class="board-menu">
+              <div><small>대표 메뉴</small><strong>돼지국밥</strong></div>
+              <em>9,500원</em>
+            </div>
+            <div class="board-tags">
+              <span>브레이크 없음</span>
+              <span>포장 가능</span>
+              <span>혼밥 편안</span>
+            </div>
+          </div>
+          <div class="float-chip chip-two" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.5 6 .9-4.4 4.3 1 6L12 16.9 6.8 19.7l1-6L3.4 9.4l6-.9L12 3Z"/></svg>
+            광고 없는 확인 순위
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why -->
+    <section class="section why" id="why" aria-labelledby="why-title">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">왜 한입요인가</span>
+          <h2 id="why-title">지도·후기 앱의 흔한 불편을,<br>‘날짜’로 정직하게 풉니다.</h2>
+          <p>맛집을 고를 때 필요한 건 더 많은 정보가 아니라, 지금도 맞는 정보인지 판단할 수 있는 기준입니다.</p>
+        </div>
+        <div class="compare-grid">
+          <article class="compare-card">
+            <div class="compare-part problem">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                기존 방식의 불편
+              </span>
+              <h3>언제 바뀐 건지 알 수 없는 정보</h3>
+              <p>폐업했거나 가격이 올랐는데도 오래된 정보가 그대로 남아 헛걸음하게 됩니다.</p>
+            </div>
+            <span class="compare-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <div class="compare-part solution">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                한입요의 방식
+              </span>
+              <h3>점주 확인일 · 공공자료 기준일 분리 표기</h3>
+              <p>두 날짜를 나란히 보여 주어, 어떤 정보가 더 최신인지 손님이 직접 판단할 수 있습니다.</p>
+            </div>
+          </article>
+          <article class="compare-card">
+            <div class="compare-part problem">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V9M10 18V5M16 18v-6M22 18H2"/></svg>
+                기존 방식의 불편
+              </span>
+              <h3>광고를 낸 집이 위에 오는 목록</h3>
+              <p>어디까지가 광고이고 어디부터가 실제 정보인지 구분하기 어렵습니다.</p>
+            </div>
+            <span class="compare-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <div class="compare-part solution">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                한입요의 방식
+              </span>
+              <h3>광고 없는 확인 순위</h3>
+              <p>후원 배열 없이, 확인된 정보와 최신성을 기준으로 골목의 한 끼를 정직하게 보여 줍니다.</p>
+            </div>
+          </article>
+          <article class="compare-card">
+            <div class="compare-part problem">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z"/></svg>
+                기존 방식의 불편
+              </span>
+              <h3>전화해야 바뀌는 번거로운 정보 수정</h3>
+              <p>휴무나 가격이 바뀌어도 사장님이 직접 고치기 어려워 틀린 정보가 오래 남습니다.</p>
+            </div>
+            <span class="compare-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+            <div class="compare-part solution">
+              <span class="part-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                한입요의 방식
+              </span>
+              <h3>점주가 1분 만에 직접 갱신</h3>
+              <p>휴무·가격·브레이크타임만 간단히 확인하면, 확인한 날짜가 바로 새로워집니다.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Why two dates -->
+    <section class="section why-dates" id="why-dates" aria-labelledby="dates-title">
+      <div class="container dates-grid">
+        <div class="dates-copy">
+          <span class="eyebrow">두 개의 날짜</span>
+          <h2 id="dates-title">왜 ‘두 개의 날짜’를<br>따로 보여 줄까요?</h2>
+          <p>정보가 처음 등록된 날과 사장님이 직접 확인한 날은 다를 수밖에 없습니다. 한입요는 그 차이를 숨기지 않습니다.</p>
+          <div class="date-defs">
+            <div class="date-def owner">
+              <span class="def-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="m17 14 1.8 1.8L22 12.5"/></svg>
+              </span>
+              <div>
+                <strong>점주 확인일</strong>
+                <p>가게 사장님이 영업시간·휴무·가격을 직접 확인해 준 날짜입니다.</p>
+              </div>
+            </div>
+            <div class="date-def public">
+              <span class="def-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
+              </span>
+              <div>
+                <strong>공공자료 기준일</strong>
+                <p>공개 지도·공공 자료를 바탕으로 기본 정보를 마지막으로 정리한 날짜입니다.</p>
+              </div>
+            </div>
+          </div>
+          <p class="honest-note">두 날짜가 다르면 더 최신 기준이 무엇인지 먼저 보여 줍니다. 확인되지 않은 정보는 확인된 것처럼 쓰지 않습니다.</p>
+        </div>
+        <div class="verify-panel" aria-label="두 날짜 검증 예시">
+          <div class="verify-head">
+            <span>확인 정보 예시</span>
+            <strong>화면 예시 A</strong>
+          </div>
+          <ol class="verify-list">
+            <li class="verify-item">
+              <span class="verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg>
+              </span>
+              <div class="verify-body">
+                <div class="verify-meta"><span>공공자료 기준일</span><strong>기본 등록</strong></div>
+                <h3>2026.12.20</h3>
+                <p>공개 자료로 상호·주소·업종 같은 기본 정보를 정리한 날짜입니다.</p>
+              </div>
+            </li>
+            <li class="verify-item">
+              <span class="verify-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/><path d="m17 14 1.8 1.8L22 12.5"/></svg>
+              </span>
+              <div class="verify-body">
+                <div class="verify-meta"><span>점주 확인일</span><strong>가장 최신</strong></div>
+                <h3>2026.12.28</h3>
+                <p>사장님이 휴무·가격·브레이크타임을 직접 확인해 준 날짜입니다.</p>
+              </div>
+            </li>
+          </ol>
+          <div class="verify-foot">손님은 이 두 날짜를 보고, 지금 믿을 수 있는 정보인지 바로 판단합니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive demo -->
+    <section class="section demo-section" id="demo" aria-labelledby="demo-title">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">기능 체험</span>
+          <h2 id="demo-title">10초면 충분합니다.<br>직접 검색하고, 눌러 보세요.</h2>
+          <p>검색·권역 필터·상태 필터부터 상세 정보와 정정 요청까지 이 페이지에서 바로 동작합니다. 아래 6곳은 모두 기능 확인용 화면 예시입니다.</p>
+        </div>
+
+        <div class="demo-toolbar" role="search" aria-label="화면 예시 점포 검색 및 필터">
+          <div class="search-row">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <label class="sr-only" for="shopSearch">예시 점포 검색</label>
+              <input id="shopSearch" type="search" placeholder="이름·메뉴로 검색 (예: 국밥, 파스타, 혼밥)" autocomplete="off">
+            </div>
+            <button class="search-reset" type="button" id="resetFilters">초기화</button>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label" id="regionFilterLabel">권역</span>
+            <div class="filter-chips" role="group" aria-labelledby="regionFilterLabel" id="regionFilters">
+              <button class="filter-chip" type="button" data-region="전체" aria-pressed="true">전체</button>
+              <button class="filter-chip" type="button" data-region="우동·마린시티" aria-pressed="false">우동·마린시티</button>
+              <button class="filter-chip" type="button" data-region="중동·해운대역" aria-pressed="false">중동·해운대역</button>
+              <button class="filter-chip" type="button" data-region="송정·달맞이" aria-pressed="false">송정·달맞이</button>
+              <button class="filter-chip" type="button" data-region="재송·반여" aria-pressed="false">재송·반여</button>
+            </div>
+          </div>
+          <div class="filter-row">
+            <span class="filter-label" id="statusFilterLabel">최신 기준</span>
+            <div class="filter-chips" role="group" aria-labelledby="statusFilterLabel" id="statusFilters">
+              <button class="filter-chip status-chip" type="button" data-status="전체" aria-pressed="true">전체</button>
+              <button class="filter-chip status-chip" type="button" data-status="owner" aria-pressed="false">점주 확인 예시</button>
+              <button class="filter-chip status-chip" type="button" data-status="public" aria-pressed="false">공공자료 예시</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-line">
+          <span aria-live="polite" id="resultCount"><strong>6개</strong>의 화면 예시가 표시됩니다.</span>
+          <span class="results-hint">두 날짜 중 더 최근 기준으로 분류한 예시입니다.</span>
+        </div>
+        <div class="shop-grid" id="shopGrid" aria-label="화면 예시 점포 목록"></div>
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8.5 11h5"/></svg>
+          </div>
+          <h3>조건에 맞는 화면 예시가 없습니다</h3>
+          <p>검색어나 필터를 바꿔 다시 확인해 보세요.</p>
+          <button class="btn btn-secondary" type="button" id="emptyReset">전체 예시 보기</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Onboarding -->
+    <section class="section onboarding" id="onboarding" aria-labelledby="onboarding-title">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">점주 온보딩</span>
+          <h2 id="onboarding-title">점주님, 1분이면 충분합니다.</h2>
+          <p>복잡한 설정 없이, 바뀐 정보만 확인해 주세요. 확인한 날짜가 손님에게 가장 중요한 신뢰가 됩니다.</p>
+        </div>
+        <div class="steps">
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num" aria-hidden="true">1</span>
+              <span class="step-tag">기본 정보</span>
+            </div>
+            <h3>공공자료 기본 등록</h3>
+            <p>공개 자료를 바탕으로 상호·주소·업종 같은 기본 정보를 등록합니다.</p>
+            <p class="step-detail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              사장님 확인 전에는 ‘공공자료 기준’으로 표시합니다.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num" aria-hidden="true">2</span>
+              <span class="step-tag">1분 확인</span>
+            </div>
+            <h3>점주 확인</h3>
+            <p>휴무·가격·브레이크타임만 간단히 확인합니다. 바뀐 부분은 1분 안에 갱신합니다.</p>
+            <p class="step-detail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              확인한 순간 ‘점주 확인일’이 새로 기록됩니다.
+            </p>
+          </article>
+          <article class="step-card">
+            <div class="step-top">
+              <span class="step-num" aria-hidden="true">3</span>
+              <span class="step-tag">투명 공개</span>
+            </div>
+            <h3>두 날짜 투명 공개</h3>
+            <p>점주 확인일과 공공자료 기준일을 나란히 보여 주어, 손님이 최신 정보를 판단하게 합니다.</p>
+            <p class="step-detail">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+              과장 없이, 확인한 사실만 보여 줍니다.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pilot -->
+    <section class="section pilot" id="pilot" aria-labelledby="pilot-title">
+      <div class="container">
+        <div class="section-head center">
+          <span class="eyebrow">파일럿 및 현재 상태</span>
+          <h2 id="pilot-title">지금은 검증의 단계입니다.<br>숫자로 정직하게 말씀드립니다.</h2>
+          <p>이미 잘되는 서비스인 척하지 않습니다. 작은 파일럿에서 점주 동의와 정보 갱신 경험을 먼저 검증합니다.</p>
+        </div>
+        <div class="pilot-grid">
+          <article class="pilot-card current">
+            <div class="pilot-top">
+              <span class="pilot-label"><i aria-hidden="true"></i>현재</span>
+              <span class="pilot-status">개발·파일럿 검증 단계</span>
+            </div>
+            <h3>해운대 골목에서 먼저 확인합니다</h3>
+            <div class="pilot-stats">
+              <div class="pilot-stat">
+                <small>유료 가맹점</small>
+                <strong>0곳</strong>
+              </div>
+              <div class="pilot-stat">
+                <small>해운대구 파일럿</small>
+                <strong>30곳+</strong>
+              </div>
+            </div>
+            <ul class="pilot-list">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                부산 해운대구 30곳+ 온보딩 검증 중
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                점주 확인 흐름과 두 날짜 표시를 실제 현장에서 점검
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                광고·금융 기능 없이 순수 음식점 정보 연결에 집중
+              </li>
+            </ul>
+          </article>
+          <article class="pilot-card plan">
+            <div class="pilot-top">
+              <span class="pilot-label"><i aria-hidden="true"></i>2027 1Q 계획</span>
+              <span class="pilot-status">다음 단계</span>
+            </div>
+            <h3>해운대에서 부산 전역으로</h3>
+            <div class="pilot-stats">
+              <div class="pilot-stat">
+                <small>확장 방향</small>
+                <strong>해운대 → 부산 전역</strong>
+              </div>
+              <div class="pilot-stat">
+                <small>동의 방식</small>
+                <strong>점주 직접 동의</strong>
+              </div>
+            </div>
+            <ul class="pilot-list">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                대면 방문·상인회·POS·식자재 유통사 제휴를 통한 합법적 점주 동의 확보
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                점주가 체감하는 1분 갱신 경험을 검증한 뒤 권역 확장
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+                해운대 파일럿 결과를 바탕으로 부산 전역 서비스 준비
+              </li>
+            </ul>
+          </article>
+        </div>
+        <div class="pilot-reminder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>
+          <span><strong>먼저 알려 드립니다.</strong> 이 페이지의 점포명·메뉴·가격·날짜는 모두 기능 확인용 화면 예시입니다. 실제 영업 중인 식당 정보나 실제 계약·방문 실적이 아닙니다.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span class="footer-brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="17" fill="#0F4C5C"/><path d="M8.5 47 22 18h6.4l13.5 29h-8.2l-2.2-5.6H18.7L16.5 47H8.5Zm12.1-12.6h7.1l-3.5-9.9-3.6 9.9Z" fill="#FFFDF8"/><path d="M43 17h5.8v11.2h4.4V17H59v16.4c0 4.6-2.6 7.7-5.6 8.9V47h-5.8v-4.7c-3-1.2-5.6-4.3-5.6-8.9V17h1Z" fill="#E07A2B" transform="translate(-3.4 0) scale(.92)" transform-origin="50 32"/></svg>
+        한입요 HANIPYO
+      </span>
+      <p class="footer-copy">© 2026 레벨60 주식회사 · 한입요(HANIPYO) 파일럿 데모 · 표시된 점포/가격은 기능 확인용 예시입니다.</p>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <div class="modal-overlay" id="modalOverlay" hidden>
+    <div class="modal" id="shopModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+      <button class="modal-close" type="button" id="modalClose" aria-label="상세 창 닫기">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+      <div class="modal-content" id="modalContent"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const ICONS = {
+        bowl: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15h20c0 6-4.5 10-10 10S6 21 6 15Z"/><path d="M9 25h14"/><path d="M12 11c0-2 1-3 1-5M16 11c0-2 1-3 1-5M20 11c0-2 1-3 1-5"/></svg>',
+        fish: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16c4-5 9-7 13-7 4 0 7 3 9 7-2 4-5 7-9 7-4 0-9-2-13-7Z"/><path d="m6 16-3-5v10l3-5Z"/><circle cx="21.5" cy="14" r="1" fill="currentColor" stroke="none"/><path d="M14 9c1 2 1 4 0 6M9 23c2 2 4 3 7 3"/></svg>',
+        cutlet: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15c0-3.5 3.5-6 10-6s10 2.5 10 6-3.5 7-10 7-10-3.5-10-7Z"/><path d="M9 21c2 3 4.5 4 7 4s5-1 7-4"/><path d="m12 12 1 2M16 10.5v2M20 12l-1 2"/><path d="M8 26h16"/></svg>',
+        noodles: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16h20c0 6-4 9-10 9s-10-3-10-9Z"/><path d="M10 12c2-2 4-2 6 0s4 2 6 0M10 8c2-2 4-2 6 0s4 2 6 0"/><path d="m22 4-3 8"/></svg>',
+        kimbap: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="10"/><circle cx="16" cy="16" r="4"/><circle cx="16" cy="9" r="1" fill="currentColor" stroke="none"/><circle cx="22" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="19.5" cy="21" r="1" fill="currentColor" stroke="none"/><circle cx="11.5" cy="20" r="1" fill="currentColor" stroke="none"/></svg>',
+        pasta: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="18" r="10"/><path d="M9 16c2-3 5-3 7 0s5 3 7 0M10 20c2-3 4-3 6 0s4 3 6 0"/><path d="M16 8V4M12 8l-2-3M20 8l2-3"/></svg>'
+      };
+
+      const SHOPS = [
+        {
+          id: "a", label: "A", name: "골목 국밥집 A", category: "한식 · 국밥", region: "우동·마린시티",
+          ownerDate: "2026.12.28", publicDate: "2026.12.20", status: "owner",
+          menuName: "돼지국밥", price: "9,500원", icon: "bowl", tone: "tone-teal",
+          hours: "매일 09:00–21:00", closed: "연중무휴", breakTime: "브레이크타임 없음",
+          takeout: "포장 가능", solo: "혼밥 편안 · 1인석 있음",
+          tags: ["브레이크 없음", "포장 가능", "혼밥 편안"],
+          menus: [["돼지국밥", "9,500원"], ["수육 백반", "14,000원"], ["계란말이", "7,000원"]],
+          ownerNote: "사장님이 영업시간·가격·휴무를 직접 확인했습니다.", publicNote: "공개 지도·공공 자료를 바탕으로 기본 정보를 정리했습니다."
+        },
+        {
+          id: "b", label: "B", name: "해산물 백반 B", category: "한식 · 백반", region: "중동·해운대역",
+          ownerDate: "2026.12.29", publicDate: "2026.12.18", status: "owner",
+          menuName: "제철 생선구이 백반", price: "14,000원", icon: "fish", tone: "tone-amber",
+          hours: "매일 07:30–20:30", closed: "둘째 주 월요일", breakTime: "15:00–17:00",
+          takeout: "포장 가능", solo: "혼밥 편안",
+          tags: ["브레이크 15–17시", "포장 가능", "혼밥 편안"],
+          menus: [["제철 생선구이 백반", "14,000원"], ["고등어구이 백반", "12,000원"], ["된장찌개", "9,000원"]],
+          ownerNote: "사장님이 휴무·브레이크타임·가격을 직접 확인했습니다.", publicNote: "공개 자료로 기본 정보를 등록한 뒤 변경 사항을 정리했습니다."
+        },
+        {
+          id: "c", label: "C", name: "1인 돈카츠 C", category: "일식 · 돈카츠", region: "송정·달맞이",
+          ownerDate: "2026.12.27", publicDate: "2026.12.19", status: "owner",
+          menuName: "등심 돈카츠", price: "12,000원", icon: "cutlet", tone: "tone-clay",
+          hours: "매일 11:30–21:00", closed: "매주 수요일", breakTime: "14:30–17:00",
+          takeout: "포장 가능", solo: "1인 좌석 있음",
+          tags: ["1인석", "브레이크 14:30–17시", "포장 가능"],
+          menus: [["등심 돈카츠", "12,000원"], ["안심 돈카츠", "13,500원"], ["치즈 돈카츠", "14,000원"]],
+          ownerNote: "사장님이 1인 좌석과 브레이크타임을 직접 확인했습니다.", publicNote: "공개 자료를 기준으로 영업 정보를 기본 등록했습니다."
+        },
+        {
+          id: "d", label: "D", name: "동네 칼국수 D", category: "한식 · 칼국수", region: "재송·반여",
+          ownerDate: "2026.12.20", publicDate: "2026.12.27", status: "public",
+          menuName: "바지락 칼국수", price: "9,000원", icon: "noodles", tone: "tone-sage",
+          hours: "매일 10:30–20:00", closed: "설·추석 당일", breakTime: "15:00–17:00",
+          takeout: "포장 가능", solo: "혼밥 편안",
+          tags: ["브레이크 15–17시", "포장 가능", "혼밥 편안"],
+          menus: [["바지락 칼국수", "9,000원"], ["얼큰 칼국수", "9,500원"], ["왕만두", "6,000원"]],
+          ownerNote: "사장님이 기본 영업 정보를 확인해 준 날짜입니다.", publicNote: "공개 자료가 더 최근에 갱신되어 공공자료 기준일이 최신입니다."
+        },
+        {
+          id: "e", label: "E", name: "심야 분식집 E", category: "분식 · 김밥", region: "중동·해운대역",
+          ownerDate: "2026.12.21", publicDate: "2026.12.28", status: "public",
+          menuName: "야채 김밥·떡볶이 세트", price: "8,500원", icon: "kimbap", tone: "tone-amber",
+          hours: "매일 18:00–02:00", closed: "매주 일요일", breakTime: "브레이크타임 없음",
+          takeout: "포장 가능", solo: "혼밥 편안 · 심야 운영",
+          tags: ["심야 운영", "포장 가능", "브레이크 없음"],
+          menus: [["야채 김밥·떡볶이 세트", "8,500원"], ["참치 김밥", "4,500원"], ["라볶이", "5,500원"]],
+          ownerNote: "사장님이 심야 영업시간을 확인해 준 날짜입니다.", publicNote: "공개 자료가 더 최근에 갱신되어 공공자료 기준일이 최신입니다."
+        },
+        {
+          id: "f", label: "F", name: "아점 파스타 F", category: "양식 · 파스타", region: "송정·달맞이",
+          ownerDate: "2026.12.23", publicDate: "2026.12.29", status: "public",
+          menuName: "토마토 바질 파스타", price: "13,500원", icon: "pasta", tone: "tone-teal",
+          hours: "매일 10:30–20:30", closed: "매주 화요일", breakTime: "브레이크타임 없음",
+          takeout: "포장 가능", solo: "혼밥 편안 · 아점 10:30 오픈",
+          tags: ["아점 10:30", "포장 가능", "브레이크 없음"],
+          menus: [["토마토 바질 파스타", "13,500원"], ["크림 뇨끼", "15,000원"], ["버섯 리조또", "14,500원"]],
+          ownerNote: "사장님이 메뉴와 가격을 확인해 준 날짜입니다.", publicNote: "공개 자료가 더 최근에 갱신되어 공공자료 기준일이 최신입니다."
+        }
+      ];
+
+      const regionButtons = Array.from(document.querySelectorAll("#regionFilters .filter-chip"));
+      const statusButtons = Array.from(document.querySelectorAll("#statusFilters .filter-chip"));
+      const searchInput = document.getElementById("shopSearch");
+      const shopGrid = document.getElementById("shopGrid");
+      const emptyState = document.getElementById("emptyState");
+      const resultCount = document.getElementById("resultCount");
+      const resetFiltersBtn = document.getElementById("resetFilters");
+      const emptyResetBtn = document.getElementById("emptyReset");
+
+      const modalOverlay = document.getElementById("modalOverlay");
+      const shopModal = document.getElementById("shopModal");
+      const modalContent = document.getElementById("modalContent");
+      const modalClose = document.getElementById("modalClose");
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+
+      const state = { query: "", region: "전체", status: "전체" };
+      let lastFocused = null;
+      let closeTimer = null;
+      let toastTimer = null;
+
+      function latestLabel(status) {
+        return status === "owner" ? "점주 확인 최신" : "공공자료 기준 최신";
+      }
+
+      function latestDate(status) {
+        const sample = SHOPS.find(function (shop) { return shop.status === status; });
+        return status === "owner" ? sample.ownerDate : sample.publicDate;
+      }
+
+      function searchableText(shop) {
+        const menuText = shop.menus.map(function (row) { return row[0]; }).join(" ");
+        return [shop.name, shop.category, shop.region, shop.menuName, shop.price, shop.hours, shop.closed, shop.breakTime, shop.takeout, shop.solo, menuText, shop.tags.join(" ")].join(" ").toLowerCase();
+      }
+
+      function matches(shop) {
+        if (state.region !== "전체" && shop.region !== state.region) return false;
+        if (state.status !== "전체" && shop.status !== state.status) return false;
+        const rawQuery = state.query.trim().toLowerCase();
+        if (!rawQuery) return true;
+        const compactQuery = rawQuery.replace(/\s+/g, "");
+        const haystack = searchableText(shop);
+        return haystack.includes(rawQuery) || haystack.replace(/\s+/g, "").includes(compactQuery);
+      }
+
+      function cardMarkup(shop) {
+        const ownerLatest = shop.status === "owner";
+        const publicLatest = shop.status === "public";
+        const tags = shop.tags.map(function (tag) { return "<li>" + tag + "</li>"; }).join("");
+        return (
+          '<button class="shop-card" type="button" data-id="' + shop.id + '" aria-label="[예시] ' + shop.name + ' 상세 정보와 정정 요청 열기">' +
+            '<div class="card-top">' +
+              '<span class="example-badge">[화면 예시 ' + shop.label + ']</span>' +
+              '<span class="latest-tag ' + shop.status + '"><i aria-hidden="true"></i>' + latestLabel(shop.status) + '</span>' +
+            '</div>' +
+            '<div class="card-heading">' +
+              '<span class="food-icon ' + shop.tone + '" aria-hidden="true">' + ICONS[shop.icon] + '</span>' +
+              '<div class="card-title-wrap">' +
+                '<h3><span class="example-prefix">[예시]</span> ' + shop.name + '</h3>' +
+                '<p class="region-line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span>' + shop.region + '</span><span class="dot-sep" aria-hidden="true"></span><span>' + shop.category + '</span></p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="date-badges">' +
+              '<div class="date-row owner"><span class="row-label"><i aria-hidden="true"></i>점주 확인일</span><span class="row-date">' + shop.ownerDate + (ownerLatest ? '<em>최신</em>' : '') + '</span></div>' +
+              '<div class="date-row public"><span class="row-label"><i aria-hidden="true"></i>공공자료 기준일</span><span class="row-date">' + shop.publicDate + (publicLatest ? '<em>최신</em>' : '') + '</span></div>' +
+            '</div>' +
+            '<div class="card-menu">' +
+              '<div><small>대표 메뉴</small><strong>' + shop.menuName + '</strong></div>' +
+              '<span class="price">' + shop.price + '</span>' +
+            '</div>' +
+            '<ul class="card-tags" aria-label="영업 특징">' + tags + '</ul>' +
+            '<div class="card-foot">' +
+              '<span>상세 정보 · 정정 요청</span>' +
+              '<span class="arrow-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>' +
+            '</div>' +
+          '</button>'
+        );
+      }
+
+      function render() {
+        const filtered = SHOPS.filter(matches);
+        shopGrid.innerHTML = filtered.map(cardMarkup).join("");
+        emptyState.classList.toggle("show", filtered.length === 0);
+        shopGrid.hidden = filtered.length === 0;
+        resultCount.innerHTML = "<strong>" + filtered.length + "개</strong>의 화면 예시가 표시됩니다.";
+      }
+
+      function setPressed(buttons, activeValue, attr) {
+        buttons.forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button.dataset[attr] === activeValue));
+        });
+      }
+
+      function resetAll() {
+        state.query = "";
+        state.region = "전체";
+        state.status = "전체";
+        searchInput.value = "";
+        setPressed(regionButtons, "전체", "region");
+        setPressed(statusButtons, "전체", "status");
+        render();
+      }
+
+      regionButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          state.region = button.dataset.region;
+          setPressed(regionButtons, state.region, "region");
+          render();
+        });
+      });
+
+      statusButtons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          state.status = button.dataset.status;
+          setPressed(statusButtons, state.status, "status");
+          render();
+        });
+      });
+
+      searchInput.addEventListener("input", function () {
+        state.query = searchInput.value;
+        render();
+      });
+
+      resetFiltersBtn.addEventListener("click", resetAll);
+      emptyResetBtn.addEventListener("click", function () {
+        resetAll();
+        searchInput.focus();
+      });
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (char) {
+          return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+        });
+      }
+
+      function timelineItems(shop) {
+        const owner = {
+          type: "owner",
+          label: "점주 확인일",
+          date: shop.ownerDate,
+          note: shop.ownerNote,
+          latest: shop.status === "owner"
+        };
+        const pub = {
+          type: "public",
+          label: "공공자료 기준일",
+          date: shop.publicDate,
+          note: shop.publicNote,
+          latest: shop.status === "public"
+        };
+        return shop.status === "owner" ? [pub, owner] : [owner, pub];
+      }
+
+      function modalMarkup(shop) {
+        const timeline = timelineItems(shop).map(function (item) {
+          return (
+            '<li class="timeline-item ' + item.type + (item.latest ? ' is-latest' : '') + '">' +
+              '<span class="timeline-marker" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>' +
+              '<div class="timeline-card">' +
+                '<div class="timeline-top">' +
+                  '<span class="timeline-label"><i aria-hidden="true"></i>' + item.label + '</span>' +
+                  '<span class="timeline-date">' + item.date + (item.latest ? '<em>최신</em>' : '') + '</span>' +
+                '</div>' +
+                '<p>' + item.note + '</p>' +
+              '</div>' +
+            '</li>'
+          );
+        }).join("");
+
+        const menuRows = shop.menus.map(function (row) {
+          return '<tr><td>' + escapeHtml(row[0]) + '</td><td>' + escapeHtml(row[1]) + '</td></tr>';
+        }).join("");
+
+        return (
+          '<div class="modal-header">' +
+            '<div class="modal-badges">' +
+              '<span class="example-badge">[화면 예시 ' + shop.label + ']</span>' +
+              '<span class="latest-tag ' + shop.status + '"><i aria-hidden="true"></i>' + latestLabel(shop.status) + '</span>' +
+            '</div>' +
+            '<h2 id="modalTitle">[예시] ' + shop.name + '</h2>' +
+            '<p class="modal-region">' + shop.region + ' · ' + shop.category + ' · 기능 확인용 예시</p>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<div>' +
+              '<section class="modal-section" aria-labelledby="timelineTitle">' +
+                '<h3 class="modal-section-title" id="timelineTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>두 날짜 검증 타임라인</h3>' +
+                '<ol class="timeline">' + timeline + '</ol>' +
+                '<p class="example-disclaimer">※ 위 날짜와 설명은 기능 확인용 예시입니다.</p>' +
+              '</section>' +
+              '<section class="modal-section" aria-labelledby="menuTitle">' +
+                '<h3 class="modal-section-title" id="menuTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4v7a3 3 0 0 0 6 0V4M8 4v16M17 4c-2 2-3 5-3 8h5V4Z"/></svg>예시 메뉴표</h3>' +
+                '<table class="menu-table"><caption class="sr-only">' + shop.name + ' 기능 예시 메뉴와 가격</caption><thead><tr><th scope="col">메뉴</th><th scope="col">가격</th></tr></thead><tbody>' + menuRows + '</tbody></table>' +
+              '</section>' +
+              '<section class="modal-section" aria-labelledby="infoTitle">' +
+                '<h3 class="modal-section-title" id="infoTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.2"/></svg>영업 정보 예시</h3>' +
+                '<div class="info-grid">' +
+                  '<div class="info-tile"><small>영업시간</small><strong>' + shop.hours + '</strong></div>' +
+                  '<div class="info-tile"><small>휴무</small><strong>' + shop.closed + '</strong></div>' +
+                  '<div class="info-tile"><small>브레이크타임</small><strong>' + shop.breakTime + '</strong></div>' +
+                  '<div class="info-tile"><small>포장·혼밥</small><strong>' + shop.takeout + ' · ' + shop.solo + '</strong></div>' +
+                '</div>' +
+              '</section>' +
+            '</div>' +
+            '<aside class="correction-card" aria-labelledby="correctionTitle">' +
+              '<span class="eyebrow">정보가 다른가요?</span>' +
+              '<h3 id="correctionTitle">영업시간/가격 정정 요청</h3>' +
+              '<p>다른 내용을 발견하셨나요? 아래에 알려 주세요. 현재는 기능 예시 화면이라 실제로 전송되지는 않습니다.</p>' +
+              '<form id="correctionForm">' +
+                '<label class="form-field"><span>정정 항목</span>' +
+                  '<select name="field" required>' +
+                    '<option value="">항목을 선택해 주세요</option>' +
+                    '<option value="영업시간">영업시간</option>' +
+                    '<option value="휴무">휴무</option>' +
+                    '<option value="가격">가격</option>' +
+                    '<option value="브레이크타임">브레이크타임</option>' +
+                    '<option value="기타">기타</option>' +
+                  '</select>' +
+                '</label>' +
+                '<label class="form-field"><span>정정 내용</span>' +
+                  '<textarea name="detail" rows="3" required placeholder="예: 화요일 휴무, 점심 가격 인상"></textarea>' +
+                '</label>' +
+                '<button class="btn btn-primary" type="submit">정정 요청 보내기</button>' +
+              '</form>' +
+              '<p class="form-note">연락처 등 개인정보는 받지 않습니다. 이 화면은 로컬 기능 예시입니다.</p>' +
+            '</aside>' +
+          '</div>'
+        );
+      }
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 3800);
+      }
+
+      function bindCorrectionForm(shop) {
+        const form = document.getElementById("correctionForm");
+        if (!form) return;
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          if (!form.reportValidity()) return;
+          form.reset();
+          showToast("화면 예시입니다 · 실제 정정 요청은 전송되지 않았어요.");
+        });
+      }
+
+      function openModal(shopId, trigger) {
+        const shop = SHOPS.find(function (item) { return item.id === shopId; });
+        if (!shop) return;
+        lastFocused = trigger || document.activeElement;
+        modalContent.innerHTML = modalMarkup(shop);
+        bindCorrectionForm(shop);
+        clearTimeout(closeTimer);
+        modalOverlay.hidden = false;
+        document.body.classList.add("modal-open");
+        requestAnimationFrame(function () { modalOverlay.classList.add("open"); });
+        modalOverlay.scrollTop = 0;
+        shopModal.scrollTop = 0;
+        setTimeout(function () { modalClose.focus(); }, 20);
+      }
+
+      function closeModal() {
+        if (modalOverlay.hidden) return;
+        modalOverlay.classList.remove("open");
+        document.body.classList.remove("modal-open");
+        closeTimer = setTimeout(function () {
+          modalOverlay.hidden = true;
+          modalContent.innerHTML = "";
+        }, 180);
+        if (lastFocused && typeof lastFocused.focus === "function") {
+          lastFocused.focus();
+        }
+      }
+
+      shopGrid.addEventListener("click", function (event) {
+        const card = event.target.closest(".shop-card");
+        if (card) openModal(card.dataset.id, card);
+      });
+
+      modalClose.addEventListener("click", closeModal);
+
+      modalOverlay.addEventListener("click", function (event) {
+        if (event.target === modalOverlay) closeModal();
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (modalOverlay.hidden) return;
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeModal();
+          return;
+        }
+        if (event.key === "Tab") {
+          const focusable = Array.from(shopModal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')).filter(function (el) {
+            return !el.disabled && el.offsetParent !== null;
+          });
+          if (!focusable.length) return;
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
